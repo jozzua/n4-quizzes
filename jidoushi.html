@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>N4 Mobile — 自動詞・他動詞・ておく・てある</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Segoe UI", system-ui, sans-serif;
+    background: #0f172a; color: #e2e8f0;
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+  }
+
+  ruby rt { font-size: 0.5em; color: #94a3b8; font-weight: normal; }
+
+  /* Top bar — thin, deck picker + progress */
+  .topbar {
+    flex: 0 0 auto; padding: 10px 14px 8px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid #1e293b;
+  }
+  .deck-btn {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    padding: 10px 14px; border-radius: 10px; font-size: 0.95rem; font-weight: 600;
+    flex: 1; text-align: left; display: flex; justify-content: space-between; align-items: center;
+    cursor: pointer;
+  }
+  .deck-btn .deck-name { flex: 1; }
+  .deck-btn .caret { color: #64748b; margin-left: 8px; }
+  .progress-pill {
+    background: #1e293b; border: 1px solid #334155; border-radius: 10px;
+    padding: 8px 12px; font-size: 0.85rem; color: #94a3b8; font-variant-numeric: tabular-nums;
+  }
+
+  /* Deck menu */
+  .deck-menu {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.96);
+    display: none; flex-direction: column; padding: 40px 18px;
+    z-index: 10; overflow-y: auto;
+    padding-top: calc(40px + env(safe-area-inset-top));
+  }
+  .deck-menu.open { display: flex; }
+  .deck-menu h2 { font-size: 1.15rem; color: #94a3b8; margin-bottom: 14px; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; }
+  .deck-option {
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 18px 18px; margin-bottom: 12px;
+    font-size: 1.1rem; font-weight: 600; color: #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .deck-option.active { border-color: #3b82f6; background: #172554; }
+  .deck-option .sub { font-size: 0.82rem; color: #94a3b8; font-weight: 400; margin-top: 3px; }
+  .deck-close {
+    position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px;
+    background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+    width: 42px; height: 42px; border-radius: 50%; font-size: 1.4rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+
+  /* Card area — fills middle */
+  .card-area {
+    flex: 1 1 auto; display: flex; flex-direction: column;
+    padding: 14px 14px 0;
+    overflow: hidden;
+  }
+  .card {
+    flex: 1 1 auto;
+    background: linear-gradient(180deg, #1e293b 0%, #172032 100%);
+    border: 1px solid #334155; border-radius: 20px;
+    padding: 22px 20px;
+    display: flex; flex-direction: column; justify-content: center;
+    position: relative; overflow-y: auto;
+    min-height: 0;
+  }
+  .card.revealed { background: linear-gradient(180deg, #1e293b 0%, #0f1d2e 100%); }
+  .card-label {
+    position: absolute; top: 12px; left: 16px;
+    font-size: 0.7rem; color: #64748b; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700;
+  }
+
+  .front-jp {
+    font-size: 1.75rem; text-align: center; line-height: 1.7; color: #f8fafc;
+    margin: 12px 0 8px;
+  }
+  .front-jp ruby rt { font-size: 0.4em; }
+  .front-en {
+    font-size: 0.95rem; text-align: center; color: #94a3b8; line-height: 1.45;
+    margin-bottom: 8px;
+  }
+  .front-hint {
+    font-size: 0.85rem; text-align: center; color: #f59e0b; line-height: 1.4;
+    margin-top: 6px;
+  }
+  .tap-hint {
+    position: absolute; bottom: 14px; left: 0; right: 0; text-align: center;
+    font-size: 0.78rem; color: #475569; letter-spacing: 0.05em;
+  }
+
+  .back-answer {
+    font-size: 2rem; text-align: center; color: #4ade80;
+    margin: 14px 0 10px; line-height: 1.5; font-weight: 600;
+  }
+  .back-answer ruby rt { font-size: 0.38em; color: #86efac; }
+  .back-explain {
+    font-size: 0.95rem; text-align: center; color: #cbd5e1; line-height: 1.6;
+    margin-top: 6px;
+  }
+  .back-explain ruby rt { font-size: 0.45em; }
+
+  /* Multiple choice buttons (for MC cards) */
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .choice {
+    background: #0f172a; border: 2px solid #334155; color: #e2e8f0;
+    padding: 16px 18px; border-radius: 14px; font-size: 1.2rem; font-weight: 600;
+    text-align: center; cursor: pointer;
+  }
+  .choice:active { background: #1e293b; }
+  .choice.correct { border-color: #22c55e; background: #052e16; color: #4ade80; }
+  .choice.wrong { border-color: #ef4444; background: #450a0a; color: #fca5a5; }
+  .choice.disabled { opacity: 0.6; pointer-events: none; }
+
+  /* Bottom bar — thumb zone */
+  .bottom-bar {
+    flex: 0 0 auto;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px;
+  }
+  .rate-btn {
+    flex: 1; padding: 16px 6px; border-radius: 14px; border: none;
+    font-size: 0.95rem; font-weight: 700; color: white; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-height: 64px;
+  }
+  .rate-btn .label { font-size: 0.98rem; }
+  .rate-btn .sub { font-size: 0.7rem; opacity: 0.85; font-weight: 500; }
+  .rate-again { background: #dc2626; }
+  .rate-hard { background: #ca8a04; }
+  .rate-good { background: #16a34a; }
+  .rate-easy { background: #2563eb; }
+
+  .reveal-btn {
+    width: 100%; padding: 18px; border-radius: 14px; border: none;
+    background: #3b82f6; color: white; font-size: 1.1rem; font-weight: 700;
+    cursor: pointer; min-height: 64px;
+  }
+
+  .done-screen {
+    text-align: center; padding: 40px 20px;
+  }
+  .done-screen h2 { font-size: 1.6rem; color: #60a5fa; margin-bottom: 10px; }
+  .done-screen p { color: #94a3b8; margin-bottom: 16px; line-height: 1.6; }
+  .done-screen .stats { display: flex; gap: 10px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+  .done-screen .stat { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; }
+  .done-screen .stat b { display: block; font-size: 1.4rem; color: #f8fafc; }
+  .done-screen .stat span { font-size: 0.75rem; color: #94a3b8; }
+  .restart-btn { background: #3b82f6; color: white; padding: 14px 28px; border-radius: 12px; border: none; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+
+  /* Box indicator */
+  .box-dots { display: flex; gap: 4px; justify-content: center; margin-top: 10px; }
+  .box-dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+  .box-dot.filled { background: #3b82f6; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="deck-btn" onclick="openDeckMenu()">
+    <span class="deck-name" id="deck-name">Loading…</span>
+    <span class="caret">▼</span>
+  </div>
+  <div class="progress-pill" id="progress-pill">0/0</div>
+</div>
+
+<div class="deck-menu" id="deck-menu">
+  <button class="deck-close" onclick="closeDeckMenu()">×</button>
+  <h2>Choose a deck</h2>
+  <div id="deck-list"></div>
+</div>
+
+<div class="card-area">
+  <div class="card" id="card">
+    <div class="card-label" id="card-label"></div>
+    <div id="card-content"></div>
+    <div class="tap-hint" id="tap-hint">Tap card to reveal</div>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottom-bar">
+  <button class="reveal-btn" id="reveal-btn" onclick="reveal()">Show Answer</button>
+</div>
+
+<script>
+function r(k, f) { return `<ruby>${k}<rt>${f}</rt></ruby>`; }
+function shuffle(a) { a = [...a]; for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+// ===== DATA =====
+const verbPairs = [
+  { intr: "つく", intrR: "つく", intrM: "to turn on (by itself)", trans: "つける", transR: "つける", transM: "to turn on (something)" },
+  { intr: r("消","き")+"える", intrR: "きえる", intrM: "to go off / disappear", trans: r("消","け")+"す", transR: "けす", transM: "to turn off / erase" },
+  { intr: r("開","あ")+"く", intrR: "あく", intrM: "to open (by itself)", trans: r("開","あ")+"ける", transR: "あける", transM: "to open (something)" },
+  { intr: r("閉","し")+"まる", intrR: "しまる", intrM: "to close (by itself)", trans: r("閉","し")+"める", transR: "しめる", transM: "to close (something)" },
+  { intr: r("起","お")+"きる", intrR: "おきる", intrM: "to wake up", trans: r("起","お")+"こす", transR: "おこす", transM: "to wake someone up" },
+  { intr: r("届","とど")+"く", intrR: "とどく", intrM: "to arrive / be delivered", trans: r("届","とど")+"ける", transR: "とどける", transM: "to deliver" },
+  { intr: r("動","うご")+"く", intrR: "うごく", intrM: "to move (by itself)", trans: r("動","うご")+"かす", transR: "うごかす", transM: "to move (sth)" },
+  { intr: r("止","と")+"まる", intrR: "とまる", intrM: "to stop", trans: r("止","と")+"める", transR: "とめる", transM: "to stop (sth)" },
+  { intr: r("始","はじ")+"まる", intrR: "はじまる", intrM: "to start", trans: r("始","はじ")+"める", transR: "はじめる", transM: "to start (sth)" },
+  { intr: r("決","き")+"まる", intrR: "きまる", intrM: "to be decided", trans: r("決","き")+"める", transR: "きめる", transM: "to decide" },
+  { intr: r("直","なお")+"る", intrR: "なおる", intrM: "to get fixed", trans: r("直","なお")+"す", transR: "なおす", transM: "to fix" },
+  { intr: r("治","なお")+"る", intrR: "なおる", intrM: "to recover", trans: r("治","なお")+"す", transR: "なおす", transM: "to cure" },
+  { intr: r("上","あ")+"がる", intrR: "あがる", intrM: "to go up", trans: r("上","あ")+"げる", transR: "あげる", transM: "to raise" },
+  { intr: r("下","さ")+"がる", intrR: "さがる", intrM: "to go down", trans: r("下","さ")+"げる", transR: "さげる", transM: "to lower" },
+  { intr: r("残","のこ")+"る", intrR: "のこる", intrM: "to remain", trans: r("残","のこ")+"す", transR: "のこす", transM: "to leave behind" },
+  { intr: r("並","なら")+"ぶ", intrR: "ならぶ", intrM: "to line up", trans: r("並","なら")+"べる", transR: "ならべる", transM: "to line up (sth)" },
+  { intr: r("続","つづ")+"く", intrR: "つづく", intrM: "to continue", trans: r("続","つづ")+"ける", transR: "つづける", transM: "to continue (sth)" },
+  { intr: r("温","あたた")+"まる", intrR: "あたたまる", intrM: "to warm up", trans: r("温","あたた")+"める", transR: "あたためる", transM: "to warm (sth)" },
+  { intr: r("冷","ひ")+"える", intrR: "ひえる", intrM: "to get cold", trans: r("冷","ひ")+"やす", transR: "ひやす", transM: "to cool (sth)" },
+  { intr: r("落","お")+"ちる", intrR: "おちる", intrM: "to fall", trans: r("落","お")+"とす", transR: "おとす", transM: "to drop" },
+  { intr: r("壊","こわ")+"れる", intrR: "こわれる", intrM: "to break", trans: r("壊","こわ")+"す", transR: "こわす", transM: "to break (sth)" },
+  { intr: r("倒","たお")+"れる", intrR: "たおれる", intrM: "to fall over", trans: r("倒","たお")+"す", transR: "たおす", transM: "to knock over" },
+  { intr: r("割","わ")+"れる", intrR: "われる", intrM: "to crack/break", trans: r("割","わ")+"る", transR: "わる", transM: "to break" },
+  { intr: r("破","やぶ")+"れる", intrR: "やぶれる", intrM: "to rip", trans: r("破","やぶ")+"る", transR: "やぶる", transM: "to rip" },
+  { intr: r("汚","よご")+"れる", intrR: "よごれる", intrM: "to get dirty", trans: r("汚","よご")+"す", transR: "よごす", transM: "to make dirty" },
+];
+
+// Build pair deck: both directions
+const pairDeck = [];
+verbPairs.forEach(p => {
+  pairDeck.push({ type: 'reveal', front: p.intr, frontSub: `${p.intrM} · 自動詞`, back: p.trans, backSub: `${p.transM} · 他動詞`, label: 'Pair — find the 他動詞' });
+  pairDeck.push({ type: 'reveal', front: p.trans, frontSub: `${p.transM} · 他動詞`, back: p.intr, backSub: `${p.intrM} · 自動詞`, label: 'Pair — find the 自動詞' });
+});
+
+// Grammar fill-ins (reveal only, no typing)
+const grammarDeck = [
+  { jp: r("暑","あつ")+"いから、"+r("窓","まど")+"を＿＿＿。", en: "It's hot, so I'll leave the window open.", ans: r("開","あ")+"けておきます", exp: "ておく (放置) — leave open on purpose" },
+  { jp: "パーティーの"+r("料理","りょうり")+"を＿＿＿。", en: "I'll cook for the party (in advance).", ans: r("作","つく")+"っておきます", exp: "ておく (準備)" },
+  { jp: "テーブルにお"+r("皿","さら")+"が＿＿＿。", en: "Plates are laid out on the table.", ans: r("並","なら")+"べてあります", exp: "てある — resulting state" },
+  { jp: r("夏休","なつやす")+"みに"+r("何","なに")+"をするか＿＿＿。", en: "I've decided what to do this summer.", ans: r("決","き")+"めてあります", exp: "てある — result of a decision" },
+  { jp: r("明日","あした")+"はパーティーだから、"+r("料理","りょうり")+"を＿＿＿。", en: "Party tomorrow, so I've cooked.", ans: r("作","つく")+"ってあります", exp: "てある — result of preparation" },
+  { jp: "まだ"+r("起","お")+"きているので、"+r("電気","でんき")+"を＿＿＿。", en: "I'm still up, so please leave the light on.", ans: "つけておいてください", exp: "ておく (放置)" },
+  { jp: "お"+r("客","きゃく")+"さんが"+r("来","く")+"るので、ドアを＿＿＿。", en: "A guest is coming, please don't close the door.", ans: r("閉","し")+"めないでおいてください", exp: "Vないでおく — leave not done" },
+  { jp: "もうすぐテストだから、"+r("文法","ぶんぽう")+"を＿＿＿。", en: "Test soon, please review the grammar.", ans: r("復習","ふくしゅう")+"しておいてください", exp: "ておく (準備)" },
+  { jp: "テストの"+r("点数","てんすう")+"が"+r("悪","わる")+"かったので、"+r("母","はは")+"に＿＿＿。", en: "Bad score — I won't tell my mother.", ans: r("言","い")+"わないでおきます", exp: "Vないでおく" },
+  { jp: "じゃあ"+r("私","わたし")+"は"+r("野菜","やさい")+"を＿＿＿。", en: "Then I'll buy the vegetables (in advance).", ans: r("買","か")+"っておきます", exp: "ておく (準備)" },
+  { jp: "レストランの"+r("予約","よやく")+"を＿＿＿。", en: "The restaurant reservation has been made.", ans: "してあります", exp: "てある — result" },
+].map(q => ({ type: 'reveal', front: q.jp, frontSub: q.en, back: q.ans, backSub: q.exp, label: 'ておく / てある fill-in' }));
+
+// Particle MC: が vs を (and verb form MC)
+const particleDeck = [
+  { jp: r("服","ふく")+"＿"+r("汚","よご")+"れました。", en: "My clothes got dirty.", choices: ["が","を"], ans: "が", exp: "自動詞 (汚れる) → が" },
+  { jp: r("早","はや")+"く"+r("風邪","かぜ")+"＿"+r("治","なお")+"したいです。", en: "I want to cure my cold quickly.", choices: ["が","を"], ans: "を", exp: "他動詞 (治す) → を" },
+  { jp: "ビール＿"+r("冷","ひ")+"やしましょう。", en: "Let's cool the beer.", choices: ["が","を"], ans: "を", exp: "他動詞 (冷やす) → を" },
+  { jp: r("部屋","へや")+"の"+r("電気","でんき")+"＿"+r("消","き")+"えました。", en: "The light went out.", choices: ["が","を"], ans: "が", exp: "自動詞 (消える) → が" },
+  { jp: r("授業","じゅぎょう")+"＿"+r("始","はじ")+"まる。", en: "Class starts.", choices: ["が","を"], ans: "が", exp: "自動詞 (始まる) → が" },
+  { jp: r("授業","じゅぎょう")+"＿"+r("始","はじ")+"める。", en: "To start class.", choices: ["が","を"], ans: "を", exp: "他動詞 (始める) → を" },
+  { jp: r("荷物","にもつ")+"＿"+r("届","とど")+"く。", en: "The luggage arrives.", choices: ["が","を"], ans: "が", exp: "自動詞 (届く) → が" },
+  { jp: r("荷物","にもつ")+"＿"+r("届","とど")+"ける。", en: "To deliver the luggage.", choices: ["が","を"], ans: "を", exp: "他動詞 (届ける) → を" },
+  { jp: r("予定","よてい")+"＿"+r("決","き")+"まる。", en: "The schedule is decided.", choices: ["が","を"], ans: "が", exp: "自動詞 (決まる) → が" },
+  { jp: r("予定","よてい")+"＿"+r("決","き")+"める。", en: "To decide the schedule.", choices: ["が","を"], ans: "を", exp: "他動詞 (決める) → を" },
+  { jp: r("電気","でんき")+"＿つきます。", en: "The light comes on.", choices: ["が","を"], ans: "が", exp: "自動詞 (つく) → が" },
+  { jp: r("電気","でんき")+"＿つけます。", en: "Turn on the light.", choices: ["が","を"], ans: "を", exp: "他動詞 (つける) → を" },
+  { jp: "りんご＿"+r("落","お")+"ちます。", en: "The apple falls.", choices: ["が","を"], ans: "が", exp: "自動詞 (落ちる) → が" },
+  { jp: "りんご＿"+r("落","お")+"とします。", en: "Someone drops the apple.", choices: ["が","を"], ans: "を", exp: "他動詞 (落とす) → を" },
+].map(q => ({ type: 'mc', front: q.jp, frontSub: q.en, choices: q.choices, answer: q.ans, exp: q.exp, label: 'が or を ?' }));
+
+// Teoku contractions
+const teokuDeck = [
+  { jp: r("買","か")+"っておきます", ans: r("買","か")+"っときます", exp: "Drop て, add ときます" },
+  { jp: r("飲","の")+"んでおきます", ans: r("飲","の")+"んどきます", exp: "Drop で, add どきます" },
+  { jp: r("聞","き")+"いておきます", ans: r("聞","き")+"いときます", exp: "Drop て, add ときます" },
+  { jp: r("読","よ")+"んでおく", ans: r("読","よ")+"んどく", exp: "Drop で, add どく" },
+  { jp: r("書","か")+"いておく", ans: r("書","か")+"いとく", exp: "Drop て, add とく" },
+  { jp: r("食","た")+"べておく", ans: r("食","た")+"べとく", exp: "Drop て, add とく" },
+].map(q => ({ type: 'reveal', front: q.jp, frontSub: "casual/short form?", back: q.ans, backSub: q.exp, label: 'ておく → ～とく' }));
+
+const DECKS = [
+  { id: 'pairs', name: '自動詞 ↔ 他動詞 pairs', count: pairDeck.length, cards: pairDeck },
+  { id: 'grammar', name: 'ておく・てある fill-ins', count: grammarDeck.length, cards: grammarDeck },
+  { id: 'particles', name: 'が vs を', count: particleDeck.length, cards: particleDeck },
+  { id: 'teoku', name: 'ておく → とく contractions', count: teokuDeck.length, cards: teokuDeck },
+];
+
+// ===== ENGINE (Leitner + UI) =====
+let currentDeck, queue, round, stats, revealed, mcAnswered;
+
+function loadDeck(id) {
+  const d = DECKS.find(x => x.id === id);
+  currentDeck = { ...d, cards: d.cards.map(c => ({ ...c, box: 1 })) };
+  document.getElementById('deck-name').textContent = d.name;
+  round = 1; stats = { again: 0, hard: 0, good: 0, easy: 0, seen: 0 };
+  buildQueue();
+  nextCard();
+}
+
+function buildQueue() {
+  const due = currentDeck.cards.filter(c => {
+    if (c.box === 1) return true;
+    if (c.box === 2) return round % 2 === 0;
+    if (c.box === 3) return round % 3 === 0;
+    return false;
+  });
+  queue = shuffle(due);
+  if (queue.length === 0) { round++; buildQueue(); }
+}
+
+function nextCard() {
+  if (queue.length === 0) { round++; buildQueue(); }
+  revealed = false; mcAnswered = false;
+  render();
+}
+
+function render() {
+  const card = queue[0];
+  const area = document.getElementById('card-content');
+  const cardEl = document.getElementById('card');
+  const label = document.getElementById('card-label');
+  const tapHint = document.getElementById('tap-hint');
+  const bar = document.getElementById('bottom-bar');
+
+  label.textContent = card.label || '';
+  cardEl.classList.remove('revealed');
+
+  const boxDots = `<div class="box-dots">${[1,2,3,4].map(b => `<span class="box-dot ${card.box>=b?'filled':''}"></span>`).join('')}</div>`;
+
+  if (card.type === 'mc') {
+    area.innerHTML = `
+      <div class="front-jp">${card.front}</div>
+      <div class="front-en">${card.frontSub||''}</div>
+      <div class="choices">
+        ${card.choices.map(c => `<button class="choice" data-val="${c}" onclick="pickMC(this)">${c}</button>`).join('')}
+      </div>
+      <div id="mc-explain" style="display:none; margin-top:14px;" class="back-explain"></div>
+      ${boxDots}
+    `;
+    tapHint.style.display = 'none';
+    cardEl.onclick = null;
+    bar.innerHTML = '';
+  } else {
+    // reveal card
+    area.innerHTML = `
+      <div class="front-jp">${card.front}</div>
+      <div class="front-en">${card.frontSub||''}</div>
+      ${card.hint ? `<div class="front-hint">💡 ${card.hint}</div>` : ''}
+      ${boxDots}
+    `;
+    tapHint.style.display = 'block';
+    tapHint.textContent = 'Tap card or button to reveal';
+    cardEl.onclick = reveal;
+    bar.innerHTML = `<button class="reveal-btn" onclick="reveal()">Show Answer</button>`;
+  }
+
+  updateProgress();
+}
+
+function reveal() {
+  if (revealed) return;
+  const card = queue[0];
+  if (card.type === 'mc') return; // MC reveals on tap
+  revealed = true;
+  const area = document.getElementById('card-content');
+  const cardEl = document.getElementById('card');
+  const tapHint = document.getElementById('tap-hint');
+  cardEl.classList.add('revealed');
+  cardEl.onclick = null;
+  tapHint.style.display = 'none';
+
+  const boxDots = `<div class="box-dots">${[1,2,3,4].map(b => `<span class="box-dot ${card.box>=b?'filled':''}"></span>`).join('')}</div>`;
+  area.innerHTML = `
+    <div class="front-jp" style="font-size:1.2rem; color:#94a3b8;">${card.front}</div>
+    <div class="back-answer">${card.back}</div>
+    <div class="back-explain">${card.backSub||''}</div>
+    ${boxDots}
+  `;
+  showRatingBar();
+}
+
+function pickMC(btnEl) {
+  if (mcAnswered) return;
+  mcAnswered = true;
+  const card = queue[0];
+  const val = btnEl.dataset.val;
+  document.querySelectorAll('.choice').forEach(el => {
+    el.classList.add('disabled');
+    if (el.dataset.val === card.answer) el.classList.add('correct');
+    else if (el.dataset.val === val) el.classList.add('wrong');
+  });
+  const exp = document.getElementById('mc-explain');
+  exp.style.display = 'block';
+  exp.innerHTML = (val === card.answer ? '✓ ' : '✗ ') + card.exp;
+  document.getElementById('card').classList.add('revealed');
+  revealed = true;
+  // Auto-suggest: if right, "Good" default; if wrong, "Again" default — but still show all 4
+  showRatingBar(val === card.answer);
+}
+
+function showRatingBar(autoGood) {
+  const bar = document.getElementById('bottom-bar');
+  bar.innerHTML = `
+    <button class="rate-btn rate-again" onclick="rate(1)"><span class="label">Again</span><span class="sub">&lt;1min</span></button>
+    <button class="rate-btn rate-hard" onclick="rate(2)"><span class="label">Hard</span><span class="sub">soon</span></button>
+    <button class="rate-btn rate-good" onclick="rate(3)"><span class="label">Good</span><span class="sub">+1 box</span></button>
+    <button class="rate-btn rate-easy" onclick="rate(4)"><span class="label">Easy</span><span class="sub">+2 boxes</span></button>
+  `;
+}
+
+function rate(r) {
+  const card = queue.shift();
+  stats.seen++;
+  if (r === 1) { card.box = 1; stats.again++; queue.splice(Math.min(3, queue.length), 0, card); }
+  else if (r === 2) { stats.hard++; queue.splice(Math.min(Math.floor(queue.length * 0.6), queue.length), 0, card); }
+  else if (r === 3) { card.box = Math.min(card.box + 1, 4); stats.good++; }
+  else if (r === 4) { card.box = Math.min(card.box + 2, 4); stats.easy++; }
+  nextCard();
+}
+
+function updateProgress() {
+  const mastered = currentDeck.cards.filter(c => c.box === 4).length;
+  document.getElementById('progress-pill').textContent = `${mastered}/${currentDeck.cards.length} · R${round}`;
+}
+
+// ===== DECK MENU =====
+function openDeckMenu() {
+  const list = document.getElementById('deck-list');
+  list.innerHTML = DECKS.map(d => `
+    <div class="deck-option ${currentDeck && currentDeck.id===d.id?'active':''}" onclick="loadDeck('${d.id}'); closeDeckMenu();">
+      <div>
+        <div>${d.name}</div>
+        <div class="sub">${d.count} cards</div>
+      </div>
+      <div style="color:#3b82f6; font-size:1.4rem;">›</div>
+    </div>
+  `).join('');
+  document.getElementById('deck-menu').classList.add('open');
+}
+function closeDeckMenu() { document.getElementById('deck-menu').classList.remove('open'); }
+
+// Start with pairs
+loadDeck('pairs');
+</script>
+</body>
+</html>

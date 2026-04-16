@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>Ely's N4 Japanese Quizzes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", system-ui, sans-serif;
+    background: #0f172a; color: #e2e8f0; min-height: 100vh;
+    padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .container { max-width: 520px; margin: 0 auto; width: 100%; padding: 30px 0; }
+  h1 { font-size: 1.8rem; text-align: center; margin-bottom: 6px; color: #f8fafc; }
+  .subtitle { text-align: center; color: #94a3b8; margin-bottom: 28px; font-size: 0.95rem; }
+  .card {
+    display: block; text-decoration: none; color: inherit;
+    background: linear-gradient(180deg, #1e293b 0%, #172032 100%);
+    border: 1px solid #334155; border-radius: 16px;
+    padding: 20px 22px; margin-bottom: 14px;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .card:active { transform: scale(0.98); border-color: #3b82f6; }
+  .card h2 { font-size: 1.2rem; color: #60a5fa; margin-bottom: 6px; }
+  .card p { font-size: 0.9rem; color: #94a3b8; line-height: 1.5; }
+  .footer { text-align: center; color: #475569; margin-top: 24px; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>N4 Japanese Quizzes</h1>
+  <div class="subtitle">Ohana class · 自動詞・他動詞・ておく・てある</div>
+
+  <a class="card" href="./jidoushi.html">
+    <h2>自動詞 ↔ 他動詞 · ておく · てある</h2>
+    <p>Pair cards, grammar fill-ins, が/を particle drills, ておく contractions. 4 decks · spaced repetition.</p>
+  </a>
+
+  <a class="card" href="./shukudai3.html">
+    <h2>宿題③ — Homework Quiz</h2>
+    <p>From the exercise sheet: 自/他 pairs, 問題 multiple choice, ておく and てある fill-ins. 4 decks · spaced repetition.</p>
+  </a>
+
+  <div class="footer">Tap any quiz → then Share → Add to Home Screen for full-screen app mode.</div>
+</div>
+</body>
+</html>
